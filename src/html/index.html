@@ -1,0 +1,94 @@
+<!doctype html>
+<html class="h-full">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Sheets Starter</title>
+
+  <?!= HtmlService.createHtmlOutputFromFile('styles').getContent(); ?>
+  <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+
+  <script id="sample-data" type="application/json">
+    <?!= JSON.stringify(sampleData || []).replace(/<\//g, '<\\/') ?>
+  </script>
+  <script>
+    const parseJson = (raw, fallback) => {
+      if (!raw || /<\?!=/.test(raw)) return fallback;
+      try { return JSON.parse(raw); }
+      catch (_) { return fallback; }
+    };
+    const sampleEl = document.getElementById('sample-data');
+    window.__SAMPLE__ = parseJson(sampleEl && sampleEl.textContent, []);
+
+    const baseTemplate = `<?!= JSON.stringify(typeof baseUrl !== 'undefined' ? baseUrl : '') ?>`;
+    const adminTemplate = `<?!= JSON.stringify(typeof adminBase !== 'undefined' ? adminBase : '') ?>`;
+    window.__BASE__ = parseJson(baseTemplate, '') || `${location.origin}${location.pathname}`;
+    window.__ADMIN_BASE__ = parseJson(adminTemplate, '') || window.__BASE__;
+  </script>
+
+  <?!= HtmlService.createHtmlOutputFromFile('util').getContent(); ?>
+  <?!= HtmlService.createHtmlOutputFromFile('context').getContent(); ?>
+  <?!= HtmlService.createHtmlOutputFromFile('apps-sample').getContent(); ?>
+</head>
+
+<body x-data="app()" x-init="init()" class="h-full bg-gray-50 overflow-hidden flex flex-col">
+  <?!= HtmlService.createHtmlOutputFromFile('topbar').getContent(); ?>
+
+  <main class="h-[calc(100vh-58px)] overflow-hidden flex flex-col flex-1 min-h-0">
+    <div x-show="route==='services'" class="flex-1 min-h-0">
+      <?!= HtmlService.createHtmlOutputFromFile('sample-view').getContent(); ?>
+    </div>
+
+    <div x-show="route==='plan'" class="flex-1 min-h-0">
+      <?!= HtmlService.createHtmlOutputFromFile('placeholder-plan').getContent(); ?>
+    </div>
+
+    <div x-show="route==='songs'" class="flex-1 min-h-0">
+      <?!= HtmlService.createHtmlOutputFromFile('placeholder-songs').getContent(); ?>
+    </div>
+
+    <div x-show="route==='team'" class="flex-1 min-h-0">
+      <?!= HtmlService.createHtmlOutputFromFile('placeholder-team').getContent(); ?>
+    </div>
+
+    <div x-show="route==='availability'" class="flex-1 min-h-0">
+      <?!= HtmlService.createHtmlOutputFromFile('placeholder-availability').getContent(); ?>
+    </div>
+  </main>
+
+  <script>
+    function app() {
+      const allowedRoutes = ['services', 'plan', 'songs', 'team', 'availability'];
+      const parseHash = () => {
+        try { return location.hash.replace('#/', '').trim(); }
+        catch (_) { return ''; }
+      };
+      const setHash = (value) => {
+        if (!value) return;
+        const target = `#/${value}`;
+        if (location.hash !== target) location.hash = target;
+      };
+      return {
+        route: 'services',
+        auth: {
+          ready: true,
+          capabilities: { canViewPlan: true, canViewTeam: true }
+        },
+        init() {
+          const normalize = (value) => (allowedRoutes.includes(value) ? value : 'services');
+          const initial = normalize(parseHash());
+          this.route = initial;
+          if (!location.hash) setHash(initial);
+          window.addEventListener('hashchange', () => {
+            const next = normalize(parseHash());
+            this.route = next;
+          });
+        }
+      };
+    }
+  </script>
+</body>
+
+</html>
